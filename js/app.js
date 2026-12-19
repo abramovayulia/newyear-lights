@@ -15,7 +15,7 @@ const STATIONS = [
 ];
 
 const AVATARS = ['❄️','🎄','🦌','⛄','⭐','🎁','🔔','🍪'];
-const TEST_MODE = true; // ⚠️ TRUE — все станции открыты для проверки. Потом поставить false.
+const TEST_MODE = false; // ⚠️ TRUE — все станции открыты для проверки. Потом поставить false.
 const LAST_PROFILE_KEY = 'last_profile';
 
 let state = null;
