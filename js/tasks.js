@@ -99,7 +99,7 @@ function day2(container, ctx) {
 }
 
 // ============================================================
-//  ДЕНЬ 3 (22.12) — Замёрзшее озеро: ФИЛВОРД (работает на телефоне)
+//  ДЕНЬ 3 (22.12) — Замёрзшее озеро: ФИЛВОРД (мышь + телефон)
 // ============================================================
 function day3(container, ctx) {
   const BASE_GRID = [
@@ -140,7 +140,7 @@ function day3(container, ctx) {
   const found = new Set();
 
   container.innerHTML = `
-    <p class="task-text">Найди <b>${words.length} слов</b> в филворде. Проведи пальцем по буквам слова (по горизонтали или вертикали).</p>
+    <p class="task-text">Найди <b>${words.length} слов</b> в филворде. Проведи пальцем (или мышью) по буквам слова — по горизонтали или вертикали.</p>
     <div class="ws-words" id="ws-words">
       ${words.map(w => `<span class="ws-word" data-w="${w}">${w}</span>`).join('')}
     </div>
@@ -149,7 +149,7 @@ function day3(container, ctx) {
   `;
 
   const ws = document.getElementById('ws');
-  ws.style.touchAction = 'none'; // важно: чтобы браузер не скроллил при свайпе по буквам
+  ws.style.touchAction = 'none';
 
   const cellsEl = [];
   for (let r = 0; r < R; r++) {
@@ -194,7 +194,6 @@ function day3(container, ctx) {
 
   let startCell = null;
   let pointerActive = false;
-  let currentEnd = null;
 
   function highlightPath(endR, endC) {
     if (!startCell) return;
@@ -202,14 +201,12 @@ function day3(container, ctx) {
     if (!path) return;
     clearActive();
     path.forEach(([rr, cc]) => cellAt(rr, cc)?.classList.add('active'));
-    currentEnd = [endR, endC];
   }
 
   function handleStart(el) {
     const r = +el.dataset.r, c = +el.dataset.c;
     startCell = [r, c];
     pointerActive = true;
-    currentEnd = [r, c];
     clearActive();
     el.classList.add('active');
   }
@@ -225,7 +222,6 @@ function day3(container, ctx) {
     pointerActive = false;
     const active = [...ws.querySelectorAll('.ws-cell.active')].map(el => [+el.dataset.r, +el.dataset.c]);
     startCell = null;
-    currentEnd = null;
     if (active.length >= 2) {
       if (!checkSelection(active)) clearActive();
     } else {
@@ -234,14 +230,14 @@ function day3(container, ctx) {
     setTimeout(clearActive, 250);
   }
 
-  // --- Мышь ---
+  // --- МЫШЬ ---
   cellsEl.forEach(el => {
     el.addEventListener('mousedown', (e) => { e.preventDefault(); handleStart(el); });
     el.addEventListener('mouseenter', () => { if (pointerActive) handleMoveToElement(el); });
     el.addEventListener('mouseup', () => handleEnd());
   });
 
-  // --- Тач (телефон) ---
+  // --- ТЕЛЕФОН (touch) ---
   ws.addEventListener('touchstart', (e) => {
     const t = e.touches[0];
     const el = document.elementFromPoint(t.clientX, t.clientY);
