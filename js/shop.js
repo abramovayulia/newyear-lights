@@ -7,7 +7,6 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyS5n06-K-nTF2Mcbnnmi-jbC3bT0NHd1XvWR82fQHJ2GEDnnmQzW-1LQQ2x9H4j0Ae/exec';
 
 const SHOP_GIFTS = [
-  { id: 'cocoa',       title: 'Секретный сюрприз',       cost: 10,  desc: 'маленький жест: записка под подушкой, снежинка на зеркале.' },
   { id: 'movie',       title: 'Выбор фильма',            cost: 70,  desc: 'право выбрать фильм/мультфильм на вечер.' },
   { id: 'compliment',  title: 'Какао-пауза',             cost: 80,  desc: 'приготовить какао/чай с чем-то вкусным.' },
   { id: 'noPhone',     title: 'Шоколадка',               cost: 100, desc: 'сладкий подарок к чаю.' },
