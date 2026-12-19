@@ -99,7 +99,7 @@ function day2(container, ctx) {
 }
 
 // ============================================================
-//  ДЕНЬ 3 (22.12) — Замёрзшее озеро: ФИЛВОРД один раз, каждый раз новые слова
+//  ДЕНЬ 3 (22.12) — Замёрзшее озеро: ФИЛВОРД (работает на телефоне)
 // ============================================================
 function day3(container, ctx) {
   const BASE_GRID = [
@@ -138,10 +138,9 @@ function day3(container, ctx) {
   const chosen = shuffle(available).slice(0, 10);
   const words = chosen.map(x => x.w);
   const found = new Set();
-  let startCell = null, pointerActive = false;
 
   container.innerHTML = `
-    <p class="task-text">Найди <b>${words.length} слов</b> в филворде. Проведи пальцем/мышью по буквам слова или нажми первую и последнюю букву.</p>
+    <p class="task-text">Найди <b>${words.length} слов</b> в филворде. Проведи пальцем по буквам слова (по горизонтали или вертикали).</p>
     <div class="ws-words" id="ws-words">
       ${words.map(w => `<span class="ws-word" data-w="${w}">${w}</span>`).join('')}
     </div>
@@ -150,6 +149,8 @@ function day3(container, ctx) {
   `;
 
   const ws = document.getElementById('ws');
+  ws.style.touchAction = 'none'; // важно: чтобы браузер не скроллил при свайпе по буквам
+
   const cellsEl = [];
   for (let r = 0; r < R; r++) {
     for (let c = 0; c < C; c++) {
@@ -160,6 +161,7 @@ function day3(container, ctx) {
       ws.appendChild(cell); cellsEl.push(cell);
     }
   }
+
   function cellAt(r, c) { return cellsEl.find(el => +el.dataset.r === r && +el.dataset.c === c); }
   function clearActive() { cellsEl.forEach(el => el.classList.remove('active')); }
 
@@ -177,6 +179,7 @@ function day3(container, ctx) {
     if (found.size === words.length) ctx.finish();
     return true;
   }
+
   function cellsBetween(r1, c1, r2, c2) {
     const cells = [];
     if (r1 === r2) {
@@ -188,29 +191,80 @@ function day3(container, ctx) {
     } else return null;
     return cells;
   }
-  function handleStart(el) { pointerActive = true; startCell = [+el.dataset.r, +el.dataset.c]; clearActive(); el.classList.add('active'); }
-  function handleMove(el) {
-    if (!pointerActive || !startCell) return;
-    const r = +el.dataset.r, c = +el.dataset.c;
-    const path = cellsBetween(startCell[0], startCell[1], r, c);
+
+  let startCell = null;
+  let pointerActive = false;
+  let currentEnd = null;
+
+  function highlightPath(endR, endC) {
+    if (!startCell) return;
+    const path = cellsBetween(startCell[0], startCell[1], endR, endC);
     if (!path) return;
     clearActive();
     path.forEach(([rr, cc]) => cellAt(rr, cc)?.classList.add('active'));
+    currentEnd = [endR, endC];
   }
+
+  function handleStart(el) {
+    const r = +el.dataset.r, c = +el.dataset.c;
+    startCell = [r, c];
+    pointerActive = true;
+    currentEnd = [r, c];
+    clearActive();
+    el.classList.add('active');
+  }
+
+  function handleMoveToElement(el) {
+    if (!pointerActive || !startCell || !el) return;
+    const r = +el.dataset.r, c = +el.dataset.c;
+    highlightPath(r, c);
+  }
+
   function handleEnd() {
     if (!pointerActive) return;
-    const active = [...ws.querySelectorAll('.ws-cell.active')].map(el => [+el.dataset.r, +el.dataset.c]);
     pointerActive = false;
-    if (active.length >= 2) { if (!checkSelection(active)) clearActive(); }
+    const active = [...ws.querySelectorAll('.ws-cell.active')].map(el => [+el.dataset.r, +el.dataset.c]);
     startCell = null;
+    currentEnd = null;
+    if (active.length >= 2) {
+      if (!checkSelection(active)) clearActive();
+    } else {
+      clearActive();
+    }
     setTimeout(clearActive, 250);
   }
+
+  // --- Мышь ---
   cellsEl.forEach(el => {
-    el.addEventListener('pointerdown', (e) => { e.preventDefault(); handleStart(el); });
-    el.addEventListener('pointerenter', () => handleMove(el));
-    el.addEventListener('pointerup', handleEnd);
+    el.addEventListener('mousedown', (e) => { e.preventDefault(); handleStart(el); });
+    el.addEventListener('mouseenter', () => { if (pointerActive) handleMoveToElement(el); });
+    el.addEventListener('mouseup', () => handleEnd());
   });
-  document.addEventListener('pointerup', () => { if (pointerActive) handleEnd(); }, { once: true });
+
+  // --- Тач (телефон) ---
+  ws.addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    const el = document.elementFromPoint(t.clientX, t.clientY);
+    if (el && el.classList.contains('ws-cell')) {
+      e.preventDefault();
+      handleStart(el);
+    }
+  }, { passive: false });
+
+  ws.addEventListener('touchmove', (e) => {
+    if (!pointerActive) return;
+    e.preventDefault();
+    const t = e.touches[0];
+    const el = document.elementFromPoint(t.clientX, t.clientY);
+    if (el && el.classList.contains('ws-cell')) {
+      handleMoveToElement(el);
+    }
+  }, { passive: false });
+
+  ws.addEventListener('touchend', (e) => {
+    e.preventDefault();
+    handleEnd();
+  }, { passive: false });
 }
 
 // ============================================================
