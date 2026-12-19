@@ -642,6 +642,9 @@ function runChests(diff) {
 // ============================================================
 //  ИГРА 5: Тетрис (с уровнями и экранными кнопками)
 // ============================================================
+// ============================================================
+//  ИГРА 5: Тетрис (исправленный конец игры)
+// ============================================================
 function runTetris(diff) {
   mgClearTimers();
   const cfg = {
@@ -695,6 +698,7 @@ function runTetris(diff) {
   function rotate(shape) {
     return shape[0].map((_, i) => shape.map(row => row[i]).reverse());
   }
+
   function collide(shape, x, y) {
     for (let r = 0; r < shape.length; r++) {
       for (let c = 0; c < shape[r].length; c++) {
@@ -706,11 +710,13 @@ function runTetris(diff) {
     }
     return false;
   }
+
   function merge() {
     current.forEach((row, r) => row.forEach((v, c) => {
       if (v && curY + r >= 0) board[curY + r][curX + c] = curColor;
     }));
   }
+
   function clearLines() {
     let cleared = 0;
     for (let r = ROWS - 1; r >= 0; r--) {
@@ -730,17 +736,34 @@ function runTetris(diff) {
     }
     return cleared;
   }
+
+  function isBoardOverflow() {
+    // Если в верхнем ряду есть хотя бы один заполненный блок — конец
+    return board[0].some(v => v);
+  }
+
+  function endGame() {
+    if (!running) return;
+    running = false;
+    mgClearTimers();
+    document.removeEventListener('keydown', handleKey);
+    finishGame('tetris', diff, score);
+  }
+
   function spawn() {
+    if (!running) return;
     const idx = Math.floor(Math.random() * SHAPES.length);
     current = SHAPES[idx];
     curColor = COLORS[idx];
     curX = Math.floor((COLS - current[0].length) / 2);
     curY = -current.length;
+
+    // Если новая фигура не может появиться — сразу конец
     if (collide(current, curX, curY)) {
-      running = false;
-      finishGame('tetris', diff, score);
+      endGame();
     }
   }
+
   function draw() {
     ctx2d.fillStyle = '#fffaf2';
     ctx2d.fillRect(0, 0, canvas.width, canvas.height);
@@ -752,7 +775,7 @@ function runTetris(diff) {
         }
       }
     }
-    if (current) {
+    if (current && running) {
       current.forEach((row, r) => row.forEach((v, c) => {
         if (v) {
           ctx2d.fillStyle = curColor;
@@ -761,22 +784,29 @@ function runTetris(diff) {
       }));
     }
   }
+
   function tick() {
     if (!running) return;
-    if (!current) spawn();
+    if (!current) {
+      spawn();
+      if (!running) return;
+    }
     if (!collide(current, curX, curY + 1)) {
       curY++;
     } else {
       merge();
-      const cleared = clearLines();
-      if (cleared) {
-        const gain = cleared * cfg.rewardPerLine;
-        mgAddSnowflakes(gain);
+      clearLines();
+      if (isBoardOverflow()) {
+        endGame();
+        return;
       }
+      current = null;
       spawn();
+      if (!running) return;
     }
     draw();
   }
+
   function handleKey(e) {
     if (!running || !current) return;
     if (e.key === 'ArrowLeft' && !collide(current, curX - 1, curY)) curX--;
@@ -789,6 +819,7 @@ function runTetris(diff) {
       e.preventDefault();
       while (!collide(current, curX, curY + 1)) curY++;
     }
+    if (isBoardOverflow()) { endGame(); return; }
     draw();
   }
   document.addEventListener('keydown', handleKey);
@@ -807,6 +838,7 @@ function runTetris(diff) {
       if (act === 'drop') {
         while (!collide(current, curX, curY + 1)) curY++;
       }
+      if (isBoardOverflow()) { endGame(); return; }
       draw();
     };
   });
@@ -814,8 +846,10 @@ function runTetris(diff) {
   const loop = () => {
     if (!running) return;
     tick();
-    mgSetTimeout(loop, speed);
+    if (running) mgSetTimeout(loop, speed);
   };
+  spawn();
+  draw();
   loop();
 
   modal.classList.remove('hidden');
