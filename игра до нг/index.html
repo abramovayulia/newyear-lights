@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Потерянные огоньки гирлянды</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <canvas id="snow-canvas"></canvas>
+
+  <!-- Экран регистрации -->
+  <section id="register-screen" class="screen">
+    <div class="card register-card">
+      <h1 class="script-title">Потерянные огоньки</h1>
+      <p class="subtitle">Ледяная Хозяйка разорвала гирлянду. Помоги вернуть 12 огоньков до Нового года!</p>
+
+      <label class="field-label">Как тебя зовут?</label>
+      <input id="name-input" type="text" maxlength="20" placeholder="Например, Аня" />
+
+      <label class="field-label">Выбери аватар</label>
+      <div id="avatar-grid" class="avatar-grid"></div>
+
+      <button id="start-btn" class="btn-primary">Начать путешествие</button>
+      <p id="register-error" class="error-text"></p>
+    </div>
+  </section>
+
+  <!-- Основной экран -->
+  <section id="app-screen" class="screen hidden">
+    <header class="topbar">
+      <div class="garland-wrap">
+        <svg id="garland-svg" viewBox="0 0 1000 150" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="hud">
+        <div class="hud-user">
+          <span id="user-avatar" class="user-avatar"></span>
+          <span id="user-name" class="user-name"></span>
+          <button id="switch-profile" class="btn-switch" title="Сменить профиль">⇄</button>
+        </div>
+        <div class="hud-stats">
+          <span class="stat">⭐ <b id="snowflakes-count">0</b></span>
+          <span class="stat">💡 <b id="lights-count">0</b>/12</span>
+        </div>
+      </div>
+
+      <div class="countdown">
+        <span>До Нового года осталось:</span>
+        <b id="countdown-text">—</b>
+      </div>
+
+      <div class="map-wrapper">
+        <div id="map" class="map"></div>
+      </div>
+
+      <div class="extra-block" id="minigames-block">
+        <h2 class="script-title small">Дополнительные игры</h2>
+        <p class="muted">Играй в любое время и копи снежинки ⭐</p>
+        <button class="btn-primary" id="open-minigames-btn" style="margin-top:12px;">Открыть игры</button>
+      </div>
+
+      <div class="extra-block" id="shop-block">
+        <h2 class="script-title small">Магазин подарков</h2>
+        <p class="muted">Выбирай сейчас — обмен в финале 31.12 ⭐</p>
+        <div id="shop-root"></div>
+      </div>
+    </main>
+  </section>
+
+  <!-- Модалка дня -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-card">
+      <button id="modal-close" class="modal-close">✕</button>
+      <h2 id="modal-title" class="script-title modal-title"></h2>
+      <div id="modal-progress" class="modal-progress"></div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Анимация получения огонька -->
+  <div id="light-popup" class="light-popup hidden">
+    <div class="light-burst">
+      <div class="rays"></div>
+      <div class="bulb-core" id="bulb-core"></div>
+    </div>
+    <p class="light-popup-text" id="light-popup-text">Огонёк получен!</p>
+  </div>
+
+  <script src="js/snow.js"></script>
+  <script src="js/tasks.js"></script>
+  <script src="js/minigames.js"></script>
+  <script src="js/shop.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
