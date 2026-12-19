@@ -643,7 +643,7 @@ function runChests(diff) {
 //  ИГРА 5: Тетрис (с уровнями и экранными кнопками)
 // ============================================================
 // ============================================================
-//  ИГРА 5: Тетрис (исправленный конец игры)
+//  ИГРА 5: Тетрис (исправленный конец игры на телефоне)
 // ============================================================
 function runTetris(diff) {
   mgClearTimers();
@@ -677,6 +677,8 @@ function runTetris(diff) {
   let score = 0, lines = 0, level = 1, speed = cfg.startSpeed;
   let current = null, curX = 0, curY = 0, curColor = '';
   let running = true;
+  let rafId = null;
+  let lastTick = performance.now();
 
   body.innerHTML = `
     <p class="task-text">Стрелки ← → — движение, ↑ — поворот, ↓ — ускорить, пробел — сбросить. На телефоне — кнопки ниже.</p>
@@ -738,13 +740,14 @@ function runTetris(diff) {
   }
 
   function isBoardOverflow() {
-    // Если в верхнем ряду есть хотя бы один заполненный блок — конец
+    // переполнение: в верхнем ряду есть заполненные клетки
     return board[0].some(v => v);
   }
 
   function endGame() {
     if (!running) return;
     running = false;
+    if (rafId) cancelAnimationFrame(rafId);
     mgClearTimers();
     document.removeEventListener('keydown', handleKey);
     finishGame('tetris', diff, score);
@@ -758,7 +761,6 @@ function runTetris(diff) {
     curX = Math.floor((COLS - current[0].length) / 2);
     curY = -current.length;
 
-    // Если новая фигура не может появиться — сразу конец
     if (collide(current, curX, curY)) {
       endGame();
     }
@@ -824,33 +826,44 @@ function runTetris(diff) {
   }
   document.addEventListener('keydown', handleKey);
 
+  function doAction(act) {
+    if (!running || !current) return;
+    if (act === 'left' && !collide(current, curX - 1, curY)) curX--;
+    if (act === 'right' && !collide(current, curX + 1, curY)) curX++;
+    if (act === 'down' && !collide(current, curX, curY + 1)) curY++;
+    if (act === 'rotate') {
+      const rotated = rotate(current);
+      if (!collide(rotated, curX, curY)) current = rotated;
+    }
+    if (act === 'drop') {
+      while (!collide(current, curX, curY + 1)) curY++;
+    }
+    if (isBoardOverflow()) { endGame(); return; }
+    draw();
+  }
+
   body.querySelectorAll('.tetris-btn').forEach(btn => {
-    btn.onclick = () => {
-      if (!running || !current) return;
-      const act = btn.dataset.act;
-      if (act === 'left' && !collide(current, curX - 1, curY)) curX--;
-      if (act === 'right' && !collide(current, curX + 1, curY)) curX++;
-      if (act === 'down' && !collide(current, curX, curY + 1)) curY++;
-      if (act === 'rotate') {
-        const rotated = rotate(current);
-        if (!collide(rotated, curX, curY)) current = rotated;
-      }
-      if (act === 'drop') {
-        while (!collide(current, curX, curY + 1)) curY++;
-      }
-      if (isBoardOverflow()) { endGame(); return; }
-      draw();
-    };
+    const act = btn.dataset.act;
+    // pointerdown — срабатывает быстрее и надёжнее на телефоне, чем click
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      doAction(act);
+    });
   });
 
-  const loop = () => {
+  // Главный цикл через requestAnimationFrame (не замирает на телефоне)
+  function loop(now) {
     if (!running) return;
-    tick();
-    if (running) mgSetTimeout(loop, speed);
-  };
+    if (now - lastTick >= speed) {
+      lastTick = now;
+      tick();
+    }
+    if (running) rafId = requestAnimationFrame(loop);
+  }
+
   spawn();
   draw();
-  loop();
+  rafId = requestAnimationFrame(loop);
 
   modal.classList.remove('hidden');
 }
