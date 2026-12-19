@@ -681,3 +681,14 @@ body {
 }
 .shop-exchange { text-align: left; }
 .shop-exchange-done { text-align: center; }
+
+.word-search {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ws-cell {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
