@@ -692,3 +692,123 @@ body {
   user-select: none;
   -webkit-user-select: none;
 }
+
+/* Ставки */
+.bets-balance { margin: 8px 0; font-size: .95rem; color: #2a1c12; }
+.bets-controls {
+  display: flex; gap: 8px; align-items: center; justify-content: center; margin: 10px 0;
+}
+.bets-controls select {
+  padding: 8px 10px; border-radius: 10px; border: 1px solid #d9c7b0; background: #fffaf2;
+  font-size: 1rem;
+}
+.bets-wheel {
+  width: 100px; height: 100px; margin: 12px auto; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff, #ffd54a 55%, #c9a227 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.6rem; font-weight: 700; color: #2a1c12;
+  box-shadow: 0 0 20px rgba(255,213,74,.6);
+  transition: transform .3s ease;
+}
+
+/* Тетрис */
+.tetris-canvas {
+  display: block;
+  margin: 10px auto;
+  border: 2px solid #d9c7b0;
+  border-radius: 10px;
+  background: #fffaf2;
+  max-width: 100%;
+  height: auto;
+  touch-action: none;
+}
+.tetris-controls {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin: 8px 0;
+}
+.tetris-btn {
+  font-size: 1.1rem;
+  min-width: 44px;
+  padding: 8px 10px;
+  font-weight: 700;
+}
+
+/* ===== Купи сундук ===== */
+.chests-balance {
+  margin: 8px 0;
+  font-size: .95rem;
+  color: #2a1c12;
+  font-weight: 600;
+}
+.chests-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 10px 0;
+}
+.chest-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #fffaf2;
+  border: 1px solid #d9c7b0;
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.chest-item.disabled { opacity: .5; }
+.chest-icon { font-size: 1.9rem; flex-shrink: 0; }
+.chest-info { flex: 1; min-width: 0; }
+.chest-title { font-weight: 700; color: #2a1c12; font-size: .95rem; }
+.chest-desc { font-size: .78rem; color: #6b5a44; }
+.chest-side { text-align: right; flex-shrink: 0; }
+.chest-cost { font-size: .85rem; font-weight: 700; color: #a52a2a; margin-bottom: 4px; }
+.chest-buy-btn { white-space: nowrap; }
+
+/* Оверлей с призом */
+.chest-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 16px;
+}
+.chest-modal {
+  background: #fffaf2;
+  color: #2a1c12;
+  border-radius: 22px;
+  padding: 26px 22px;
+  max-width: 320px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  animation: chestModalIn .25s ease;
+}
+@keyframes chestModalIn {
+  from { transform: scale(.85); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+.chest-big-anim {
+  font-size: 4rem;
+  display: inline-block;
+  transition: transform .45s cubic-bezier(.2,1.4,.4,1);
+}
+.chest-big-anim.open {
+  transform: scale(1.25) rotate(-6deg);
+}
+.chest-reward-title {
+  font-family: 'Caveat', cursive;
+  font-size: 1.9rem;
+  color: var(--red-dark);
+  margin-top: 6px;
+}
+.chest-reward-value {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #2a1c12;
+  margin: 8px 0 16px;
+}
