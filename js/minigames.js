@@ -1,8 +1,10 @@
 // ============================================================
 //  ДОПОЛНИТЕЛЬНЫЕ ИГРЫ (за снежинки)
 //  1) Снежный тир
-//  2) Наряди ёлку (замена «Ловли снежинок»)
+//  2) Наряди ёлку
 //  3) Найди пару
+//  4) Купи сундук (гарантированная трата снежинок)
+//  5) Тетрис (с уровнями и кнопками для телефона)
 // ============================================================
 
 const MG_DIFFICULTIES = {
@@ -65,9 +67,11 @@ function renderMinigamesList() {
   mgEnsureState();
 
   const games = [
-    { id: 'shooter', icon: '🎯', title: 'Снежный тир', desc: 'Кликай по мишеням и набери максимум очков.' },
-    { id: 'tree',    icon: '🎄', title: 'Наряди ёлку', desc: 'Успей повесить игрушки на ёлку за 25 секунд.' },
-    { id: 'memory',  icon: '🃏', title: 'Найди пару', desc: 'Открывай карточки и находи одинаковые пары.' },
+    { id: 'shooter', icon: '🎯', title: 'Снежный тир',   desc: 'Кликай по мишеням и набери максимум очков.' },
+    { id: 'tree',    icon: '🎄', title: 'Наряди ёлку',   desc: 'Успей повесить игрушки на ёлку за 25 секунд.' },
+    { id: 'memory',  icon: '🃏', title: 'Найди пару',    desc: 'Открывай карточки и находи одинаковые пары.' },
+    { id: 'chests',  icon: '🎁', title: 'Купи сундук',   desc: 'Потрать снежинки и получи случайный сюрприз.' },
+    { id: 'tetris',  icon: '🧱', title: 'Тетрис',        desc: 'Складывай линии — уровни растут, скорость тоже.' },
   ];
 
   root.innerHTML = `
@@ -99,14 +103,29 @@ function renderMinigamesList() {
 // ============================================================
 //  ВЫБОР СЛОЖНОСТИ
 // ============================================================
+// ============================================================
+//  ВЫБОР СЛОЖНОСТИ (для «Купи сундук» пропускается)
+// ============================================================
 function openDifficultyPicker(gameId) {
   mgClearTimers();
+
+  // «Купи сундук» — сложность не нужна, сразу открываем игру
+  if (gameId === 'chests') {
+    runChests('easy');
+    return;
+  }
+
   const modal = document.getElementById('modal');
   const title = document.getElementById('modal-title');
   const progress = document.getElementById('modal-progress');
   const body = document.getElementById('modal-body');
 
-  const names = { shooter: 'Снежный тир', tree: 'Наряди ёлку', memory: 'Найди пару' };
+  const names = {
+    shooter: 'Снежный тир',
+    tree: 'Наряди ёлку',
+    memory: 'Найди пару',
+    tetris: 'Тетрис',
+  };
   title.textContent = names[gameId] || 'Игра';
   progress.textContent = 'Выбери сложность — за рекорд начисляются снежинки ⭐';
 
@@ -158,6 +177,8 @@ function startMinigame(gameId, diff) {
   if (gameId === 'shooter') runShooter(diff);
   else if (gameId === 'tree') runTree(diff);
   else if (gameId === 'memory') runMemory(diff);
+  else if (gameId === 'chests') runChests(diff);
+  else if (gameId === 'tetris') runTetris(diff);
 }
 
 function showGameResult(gameId, diff, score, record, reward) {
@@ -283,9 +304,6 @@ function runShooter(diff) {
 }
 
 // ============================================================
-//  ИГРА 2: Наряди ёлку (замена «Ловли снежинок»)
-// ============================================================
-// ============================================================
 //  ИГРА 2: Наряди ёлку
 // ============================================================
 function runTree(diff) {
@@ -307,7 +325,6 @@ function runTree(diff) {
   let score = 0, timeLeft = cfg.time;
   let finished = false;
 
-  // Точки строго по ярусам ёлки (сверху вниз)
   const treeSpots = [
     { x: 50, y: 28 },
     { x: 42, y: 36 }, { x: 58, y: 36 },
@@ -488,5 +505,318 @@ function runMemory(diff) {
 
   renderCards();
   updateStatus();
+  modal.classList.remove('hidden');
+}
+
+// ============================================================
+//  ИГРА 4: Купи сундук (гарантированная трата снежинок)
+// ============================================================
+
+function runChests(diff) {
+  mgClearTimers();
+  mgEnsureState();
+
+  if (!Array.isArray(state.minigames.chestCollection)) {
+    state.minigames.chestCollection = [];
+  }
+
+  const modal = document.getElementById('modal');
+  const title = document.getElementById('modal-title');
+  const progress = document.getElementById('modal-progress');
+  const body = document.getElementById('modal-body');
+
+  title.textContent = 'Купи сундук';
+  progress.textContent = 'Трать снежинки на сюрпризы 🎁';
+
+  const chests = [
+    {
+      id: 'small', title: 'Маленький сундук', cost: 15, icon: '🎁',
+      rewards: [
+        { t: 'snow', label: '+5 ⭐', val: 5 },
+        { t: 'snow', label: '+10 ⭐', val: 10 },
+        { t: 'sticker', label: 'Стикер «Снежинка»' },
+        { t: 'note', label: 'Записка с пожеланием' },
+      ],
+    },
+    {
+      id: 'medium', title: 'Средний сундук', cost: 30, icon: '🎁',
+      rewards: [
+        { t: 'snow', label: '+10 ⭐', val: 10 },
+        { t: 'snow', label: '+15 ⭐', val: 15 },
+        { t: 'sticker', label: 'Стикер «Ёлочка»' },
+        { t: 'note', label: 'Тёплая записка' },
+        { t: 'bonus', label: 'Бонус: +1 к следующему сундуку' },
+      ],
+    },
+    {
+      id: 'big', title: 'Большой сундук', cost: 50, icon: '🎁',
+      rewards: [
+        { t: 'snow', label: '+20 ⭐', val: 20 },
+        { t: 'snow', label: '+25 ⭐', val: 25 },
+        { t: 'snow', label: '+30 ⭐', val: 30 },
+        { t: 'sticker', label: 'Редкий стикер «Звезда»' },
+        { t: 'note', label: 'Секретный сюрприз от сестры' },
+      ],
+    },
+  ];
+
+  function render() {
+    body.innerHTML = `
+      <p class="task-text">Выбери сундук. Снежинки тратятся сразу, внутри — случайный приз.</p>
+      <div class="chests-balance">Твой баланс: <b>⭐ ${state.snowflakes}</b></div>
+      <div class="chests-list" id="chests-list">
+        ${chests.map(c => {
+          const can = state.snowflakes >= c.cost;
+          return `
+            <div class="chest-item ${can ? '' : 'disabled'}">
+              <div class="chest-icon">${c.icon}</div>
+              <div class="chest-info">
+                <div class="chest-title">${c.title}</div>
+                <div class="chest-desc">Случайный приз внутри</div>
+              </div>
+              <div class="chest-side">
+                <div class="chest-cost">⭐ ${c.cost}</div>
+                <button class="btn-secondary chest-buy-btn" data-id="${c.id}" ${can ? '' : 'disabled'}>Купить</button>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+      <p class="hint" id="chest-status">Открыто сундуков: ${state.minigames.chestCollection.length}</p>
+      <div id="chest-overlay" class="chest-overlay hidden">
+        <div class="chest-modal">
+          <div class="chest-big-anim" id="chest-big-anim">🎁</div>
+          <div class="chest-reward-title" id="chest-reward-title">Твой приз!</div>
+          <div class="chest-reward-value" id="chest-reward-value"></div>
+          <button class="btn-primary" id="chest-close-overlay">Забрать!</button>
+        </div>
+      </div>
+    `;
+
+    body.querySelectorAll('.chest-buy-btn').forEach(btn => {
+      btn.onclick = () => {
+        const chest = chests.find(c => c.id === btn.dataset.id);
+        if (!chest) return;
+        if (state.snowflakes < chest.cost) {
+          alert('Недостаточно снежинок для этого сундука ⭐');
+          return;
+        }
+
+        // списываем и сразу выдаём приз
+        state.snowflakes -= chest.cost;
+        const reward = chest.rewards[Math.floor(Math.random() * chest.rewards.length)];
+        if (reward.t === 'snow') {
+          state.snowflakes += reward.val;
+        }
+        state.minigames.chestCollection.push({
+          chest: chest.id,
+          reward: reward.label,
+          time: new Date().toISOString(),
+        });
+        saveState();
+        renderHUD();
+        if (typeof renderShopInline === 'function') renderShopInline();
+
+        // показываем оверлей с анимацией
+        const overlay = document.getElementById('chest-overlay');
+        const anim = document.getElementById('chest-big-anim');
+        const valEl = document.getElementById('chest-reward-value');
+        valEl.textContent = reward.label;
+        overlay.classList.remove('hidden');
+        anim.classList.remove('open');
+        // небольшая задержка, чтобы сработала анимация
+        setTimeout(() => anim.classList.add('open'), 50);
+
+        document.getElementById('chest-close-overlay').onclick = () => {
+          overlay.classList.add('hidden');
+          render(); // обновим баланс и кнопки
+        };
+      };
+    });
+  }
+
+  render();
+  modal.classList.remove('hidden');
+}
+
+// ============================================================
+//  ИГРА 5: Тетрис (с уровнями и экранными кнопками)
+// ============================================================
+function runTetris(diff) {
+  mgClearTimers();
+  const cfg = {
+    easy:   { startSpeed: 900, speedStep: 40, rewardPerLine: 2 },
+    medium: { startSpeed: 700, speedStep: 50, rewardPerLine: 3 },
+    hard:   { startSpeed: 500, speedStep: 60, rewardPerLine: 5 },
+  }[diff];
+
+  const modal = document.getElementById('modal');
+  const title = document.getElementById('modal-title');
+  const progress = document.getElementById('modal-progress');
+  const body = document.getElementById('modal-body');
+
+  title.textContent = 'Тетрис';
+  progress.textContent = `Сложность: ${MG_DIFFICULTIES[diff].label}`;
+
+  const COLS = 10, ROWS = 18, CELL = 20;
+  const SHAPES = [
+    [[1,1,1,1]],
+    [[1,1],[1,1]],
+    [[0,1,0],[1,1,1]],
+    [[1,0,0],[1,1,1]],
+    [[0,0,1],[1,1,1]],
+    [[0,1,1],[1,1,0]],
+    [[1,1,0],[0,1,1]],
+  ];
+  const COLORS = ['#4ab8ff','#ffd54a','#c06cff','#ff4a4a','#4aff8a','#ff9f4a','#ff7ab6'];
+
+  let board = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+  let score = 0, lines = 0, level = 1, speed = cfg.startSpeed;
+  let current = null, curX = 0, curY = 0, curColor = '';
+  let running = true;
+
+  body.innerHTML = `
+    <p class="task-text">Стрелки ← → — движение, ↑ — поворот, ↓ — ускорить, пробел — сбросить. На телефоне — кнопки ниже.</p>
+    <canvas id="tetris-canvas" width="${COLS * CELL}" height="${ROWS * CELL}" class="tetris-canvas"></canvas>
+    <div class="tetris-controls">
+      <button class="btn-secondary tetris-btn" data-act="left">←</button>
+      <button class="btn-secondary tetris-btn" data-act="rotate">↻</button>
+      <button class="btn-secondary tetris-btn" data-act="right">→</button>
+      <button class="btn-secondary tetris-btn" data-act="down">↓</button>
+      <button class="btn-secondary tetris-btn" data-act="drop">⤓</button>
+    </div>
+    <p class="hint" id="tetris-status">Очки: 0 · Линии: 0 · Уровень: 1</p>
+  `;
+
+  const canvas = document.getElementById('tetris-canvas');
+  const ctx2d = canvas.getContext('2d');
+  const statusEl = document.getElementById('tetris-status');
+
+  function rotate(shape) {
+    return shape[0].map((_, i) => shape.map(row => row[i]).reverse());
+  }
+  function collide(shape, x, y) {
+    for (let r = 0; r < shape.length; r++) {
+      for (let c = 0; c < shape[r].length; c++) {
+        if (!shape[r][c]) continue;
+        const nx = x + c, ny = y + r;
+        if (nx < 0 || nx >= COLS || ny >= ROWS) return true;
+        if (ny >= 0 && board[ny][nx]) return true;
+      }
+    }
+    return false;
+  }
+  function merge() {
+    current.forEach((row, r) => row.forEach((v, c) => {
+      if (v && curY + r >= 0) board[curY + r][curX + c] = curColor;
+    }));
+  }
+  function clearLines() {
+    let cleared = 0;
+    for (let r = ROWS - 1; r >= 0; r--) {
+      if (board[r].every(v => v)) {
+        board.splice(r, 1);
+        board.unshift(Array(COLS).fill(0));
+        cleared++;
+        r++;
+      }
+    }
+    if (cleared > 0) {
+      lines += cleared;
+      score += cleared * 100 * level;
+      level = 1 + Math.floor(lines / 5);
+      speed = Math.max(120, cfg.startSpeed - (level - 1) * cfg.speedStep);
+      statusEl.textContent = `Очки: ${score} · Линии: ${lines} · Уровень: ${level}`;
+    }
+    return cleared;
+  }
+  function spawn() {
+    const idx = Math.floor(Math.random() * SHAPES.length);
+    current = SHAPES[idx];
+    curColor = COLORS[idx];
+    curX = Math.floor((COLS - current[0].length) / 2);
+    curY = -current.length;
+    if (collide(current, curX, curY)) {
+      running = false;
+      finishGame('tetris', diff, score);
+    }
+  }
+  function draw() {
+    ctx2d.fillStyle = '#fffaf2';
+    ctx2d.fillRect(0, 0, canvas.width, canvas.height);
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (board[r][c]) {
+          ctx2d.fillStyle = board[r][c];
+          ctx2d.fillRect(c * CELL, r * CELL, CELL - 1, CELL - 1);
+        }
+      }
+    }
+    if (current) {
+      current.forEach((row, r) => row.forEach((v, c) => {
+        if (v) {
+          ctx2d.fillStyle = curColor;
+          ctx2d.fillRect((curX + c) * CELL, (curY + r) * CELL, CELL - 1, CELL - 1);
+        }
+      }));
+    }
+  }
+  function tick() {
+    if (!running) return;
+    if (!current) spawn();
+    if (!collide(current, curX, curY + 1)) {
+      curY++;
+    } else {
+      merge();
+      const cleared = clearLines();
+      if (cleared) {
+        const gain = cleared * cfg.rewardPerLine;
+        mgAddSnowflakes(gain);
+      }
+      spawn();
+    }
+    draw();
+  }
+  function handleKey(e) {
+    if (!running || !current) return;
+    if (e.key === 'ArrowLeft' && !collide(current, curX - 1, curY)) curX--;
+    else if (e.key === 'ArrowRight' && !collide(current, curX + 1, curY)) curX++;
+    else if (e.key === 'ArrowDown' && !collide(current, curX, curY + 1)) curY++;
+    else if (e.key === 'ArrowUp') {
+      const rotated = rotate(current);
+      if (!collide(rotated, curX, curY)) current = rotated;
+    } else if (e.key === ' ') {
+      e.preventDefault();
+      while (!collide(current, curX, curY + 1)) curY++;
+    }
+    draw();
+  }
+  document.addEventListener('keydown', handleKey);
+
+  body.querySelectorAll('.tetris-btn').forEach(btn => {
+    btn.onclick = () => {
+      if (!running || !current) return;
+      const act = btn.dataset.act;
+      if (act === 'left' && !collide(current, curX - 1, curY)) curX--;
+      if (act === 'right' && !collide(current, curX + 1, curY)) curX++;
+      if (act === 'down' && !collide(current, curX, curY + 1)) curY++;
+      if (act === 'rotate') {
+        const rotated = rotate(current);
+        if (!collide(rotated, curX, curY)) current = rotated;
+      }
+      if (act === 'drop') {
+        while (!collide(current, curX, curY + 1)) curY++;
+      }
+      draw();
+    };
+  });
+
+  const loop = () => {
+    if (!running) return;
+    tick();
+    mgSetTimeout(loop, speed);
+  };
+  loop();
+
   modal.classList.remove('hidden');
 }
